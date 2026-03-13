@@ -16,6 +16,7 @@ int main(void)
 
     for (i = 0; i < NR_LIST_ITEM; i++) {
         item = (struct listitem *) malloc(sizeof(struct listitem));
+        assert(item);
         item->i = get_unsigned16();
         list_add_tail(&item->list, &head);
     }
