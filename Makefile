@@ -38,8 +38,14 @@ TESTS = \
     list_cut_position
 
 TESTS := $(addprefix tests/,$(TESTS))
+
+EXAMPLES = \
+    list-create \
+    list-shuffle
+
+EXAMPLES := $(addprefix examples/,$(EXAMPLES))
 # dependency of source files
-deps := $(TESTS:%=%.o.d)
+deps := $(TESTS:%=%.o.d) $(EXAMPLES:%=%.o.d)
 
 TESTS_OK = $(TESTS:=.ok)
 
@@ -62,6 +68,6 @@ $(TESTS): %: %.o
 
 clean:
 	$(VECHO) "  Cleaning...\n"
-	$(Q)$(RM) $(TESTS) $(TESTS_OK) $(TESTS:=.o) $(deps)
+	$(Q)$(RM) $(TESTS) $(TESTS_OK) $(TESTS:=.o) $(EXAMPLES:=.o) $(deps)
 
 -include $(deps)
