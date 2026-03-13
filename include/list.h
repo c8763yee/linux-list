@@ -8,6 +8,7 @@ extern "C" {
 #endif
 
 #include <stddef.h>
+#include <stdlib.h>
 
 /* "typeof" is a GNU extension.
  * Reference: https://gcc.gnu.org/onlinedocs/gcc/Typeof.html
@@ -33,7 +34,7 @@ extern "C" {
     })
 #else
 #define container_of(ptr, type, member) \
-    ((type *) ((char *) (ptr) -offsetof(type, member)))
+    ((type *) ((char *) (ptr) - offsetof(type, member)))
 #endif
 #endif
 
@@ -428,6 +429,40 @@ static inline void list_move_tail(struct list_head *node,
         safe = list_entry(entry->member.next, __typeof__(*entry), member); \
          &entry->member != (head); entry = safe,                           \
         safe = list_entry(safe->member.next, __typeof__(*entry), member))
+
+/**
+ * list_shuffle() - Shuffle list nodes using Fisher-Yates algorithm
+ * @head: pointer to the head of the list
+ * @size: number of nodes in the list
+ *
+ * In-place shuffle using an indirect pointer to locate the randomly selected
+ * node. Nodes are moved to a temporary list and spliced back when done.
+ * @size must match the actual number of nodes in the list.
+ * Uses rand() internally; seed with srand() beforehand if needed.
+ */
+static inline void list_shuffle(struct list_head *head, size_t size)
+{
+    if (size <= 1)
+        return;
+
+    struct list_head new_head;
+    INIT_LIST_HEAD(&new_head);
+
+    while (size) {
+        size_t j = (size_t) rand() % size;
+
+        struct list_head **indirect = &head->next;
+        while (j--)
+            indirect = &(*indirect)->next;
+
+        struct list_head *pick = *indirect;
+        list_del(pick);
+        list_add_tail(pick, &new_head);
+        size--;
+    }
+
+    list_splice(&new_head, head);
+}
 
 #undef __LIST_HAVE_TYPEOF
 
