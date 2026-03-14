@@ -4,13 +4,16 @@ $(GIT_HOOK): scripts/install-git-hooks
 	@echo
 
 .PHONY: all check clean
+
+debug: CFLAGS += -DDEBUG_PRINT
+debug: $(GIT_HOOK) check
 all: $(GIT_HOOK) check
 .DEFAULT_GOAL := all
 
 include common.mk
 
 CFLAGS = -I./include
-CFLAGS += -std=c99 -pedantic -Wall -Wextra -Werror
+CFLAGS += -std=c99 -pedantic -Wall -Wextra -Werror -g
 
 TESTS = \
     containerof \
@@ -35,13 +38,13 @@ TESTS = \
     list_splice_tail \
     list_splice_init \
     list_splice_tail_init \
-    list_cut_position
+    list_cut_position \
+    list_shuffle
 
 TESTS := $(addprefix tests/,$(TESTS))
 
 EXAMPLES = \
-    list-create \
-    list-shuffle
+    list-create
 
 EXAMPLES := $(addprefix examples/,$(EXAMPLES))
 # dependency of source files
