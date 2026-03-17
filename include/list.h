@@ -9,6 +9,7 @@ extern "C" {
 
 #include <stddef.h>
 #include <stdlib.h>
+#include <time.h>
 
 /* "typeof" is a GNU extension.
  * Reference: https://gcc.gnu.org/onlinedocs/gcc/Typeof.html

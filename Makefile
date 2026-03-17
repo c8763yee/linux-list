@@ -3,11 +3,11 @@ $(GIT_HOOK): scripts/install-git-hooks
 	@$<
 	@echo
 
-.PHONY: all check clean
+.PHONY: all check clean traversal
 
 debug: CFLAGS += -DDEBUG_PRINT
 debug: $(GIT_HOOK) check
-all: $(GIT_HOOK) check
+all: $(GIT_HOOK) check traversal
 .DEFAULT_GOAL := all
 
 include common.mk
@@ -44,7 +44,9 @@ TESTS = \
 TESTS := $(addprefix tests/,$(TESTS))
 
 EXAMPLES = \
-    list-create
+    list-create \
+    fast-slow-pointer \
+    single-pointer
 
 EXAMPLES := $(addprefix examples/,$(EXAMPLES))
 # dependency of source files
@@ -59,6 +61,13 @@ $(TESTS_OK): %.ok: %
 	$(Q)./$< && $(PRINTF) "\t$(PASS_COLOR)[ Verified ]$(NO_COLOR)\n"
 	@touch $@
 
+
+traversal: fast-slow-pointer single-pointer
+fast-slow-pointer: CFLAGS += -DFAST_SLOW_POINTER
+single-pointer fast-slow-pointer: examples/traversal.c
+	$(VECHO) "  CC\t$@\n"
+	$(Q)$(CC) -o $@ $(CFLAGS) $<
+	
 # standard build rules
 .SUFFIXES: .o .c
 .c.o:
@@ -71,6 +80,8 @@ $(TESTS): %: %.o
 
 clean:
 	$(VECHO) "  Cleaning...\n"
-	$(Q)$(RM) $(TESTS) $(TESTS_OK) $(TESTS:=.o) $(EXAMPLES:=.o) $(deps)
+	$(Q)$(RM) $(TESTS) $(TESTS_OK) $(TESTS:=.o) \
+		$(EXAMPLES) $(EXAMPLES:=.o) \
+		$(deps) single-pointer fast-slow-pointer
 
 -include $(deps)
