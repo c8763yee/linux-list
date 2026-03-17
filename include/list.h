@@ -442,26 +442,26 @@ static inline void list_move_tail(struct list_head *node,
  */
 static inline void list_shuffle(struct list_head *head, size_t size)
 {
-    if (size <= 1)
-        return;
-
-    struct list_head new_head;
-    INIT_LIST_HEAD(&new_head);
-
-    while (size) {
-        size_t j = (size_t) rand() % size;
-
-        struct list_head **indirect = &head->next;
-        while (j--)
-            indirect = &(*indirect)->next;
-
-        struct list_head *pick = *indirect;
-        list_del(pick);
-        list_add_tail(pick, &new_head);
-        size--;
+    struct list_head *node = NULL, *is = NULL;
+    struct list_head *array[size];
+    size_t i = 0, tail = size - 1;
+    int rnd;
+    list_for_each_safe (node, is, head) {
+        array[i++] = node;
+        list_del(node);
     }
 
-    list_splice(&new_head, head);
+
+    while (tail > 0) {
+        rnd = rand() % tail;
+        node = array[rnd];
+        array[rnd] = array[tail];
+        array[tail--] = node;
+    }
+
+    for (i = 0; i < size; i++) {
+        list_add_tail(array[i], head);
+    }
 }
 
 #undef __LIST_HAVE_TYPEOF

@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-#define NR_LIST_ITEM 10000
+#define NR_LIST_ITEM 1000000
 #define alignment(x, num) (((x) + num) & (-num))
 
 int main(void)
@@ -26,6 +26,7 @@ int main(void)
     i = 0;
 
 
+    list_shuffle(&head, NR_LIST_ITEM);
     list_for_each_entry_safe (item, tmp, &head, list) {
         intptr_t diff = (intptr_t) item - (intptr_t) prev;
 
