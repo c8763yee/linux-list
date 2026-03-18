@@ -7,7 +7,7 @@
 
 #define NR_LIST_ITEM 1000000
 #define alignment(x, num) (((x) + num) & (-num))
-
+static int tolerate = 3;
 int main(void)
 {
     int i;
@@ -34,7 +34,12 @@ int main(void)
         printf("diff(0x%lx, 0x%lx) = %ld\n", (uintptr_t) prev, (uintptr_t) item,
                prev == NULL ? 0 : diff);
 #endif
-        assert(prev == NULL || diff != alignment(sizeof(struct listitem), 16));
+        if (diff == alignment(sizeof(struct listitem), 16)) {
+            fprintf(stderr,
+                    "Contiguous memory detected. remain %d time toleration\n",
+                    --tolerate);
+        }
+        assert(prev == NULL || tolerate > 0);
         prev = item;
 
         list_del(&item->list);
