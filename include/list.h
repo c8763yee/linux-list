@@ -432,6 +432,41 @@ static inline void list_move_tail(struct list_head *node,
         safe = list_entry(safe->member.next, __typeof__(*entry), member))
 
 /**
+ * list_merge_shuffle() - Randomly merge two shuffled sublists into head
+ * @head: pointer to the destination list head (must be empty on entry)
+ * @left: pointer to the first shuffled sublist head
+ * @right: pointer to the second shuffled sublist head
+ * @left_size: number of nodes in @left
+ * @right_size: number of nodes in @right
+ *
+ * Produces a uniformly random interleaving of @left and @right by
+ * picking from each sublist with probability proportional to the
+ * number of remaining elements (i.e. a random merge).  This is the
+ * core subroutine of the MergeShuffle algorithm described in
+ * Bacher et al. (arXiv:1508.03167).
+ */
+static inline void list_merge_shuffle(struct list_head *head,
+                                      struct list_head *left,
+                                      struct list_head *right,
+                                      size_t left_size,
+                                      size_t right_size)
+{
+    while (left_size > 0 && right_size > 0) {
+        /* Pick from left with probability left_size/(left_size+right_size) */
+        if ((size_t) rand() % (left_size + right_size) < left_size) {
+            list_move_tail(left->next, head);
+            left_size--;
+        } else {
+            list_move_tail(right->next, head);
+            right_size--;
+        }
+    }
+    /* Append whichever sublist still has remaining nodes */
+    list_splice_tail(left, head);
+    list_splice_tail(right, head);
+}
+
+/**
  * list_shuffle() - Shuffle list nodes using Fisher-Yates algorithm
  * @head: pointer to the head of the list
  * @size: number of nodes in the list
@@ -444,6 +479,9 @@ static inline void list_move_tail(struct list_head *node,
 static inline void list_shuffle(struct list_head *head, size_t size)
 {
     struct list_head *node = NULL, *is = NULL;
+    if (size <= 1)
+        return;
+#ifdef ARRAY_FISHER_YATES
     struct list_head *array[size];
     size_t i = 0, tail = size - 1;
     int rnd;
@@ -463,6 +501,35 @@ static inline void list_shuffle(struct list_head *head, size_t size)
     for (i = 0; i < size; i++) {
         list_add_tail(array[i], head);
     }
+#else /* mergeshuffle */
+    struct list_head left, right;
+
+
+    /* Split the list into two halves */
+    size_t left_size = size / 2;
+    size_t right_size = size - left_size;
+
+    INIT_LIST_HEAD(&left);
+    INIT_LIST_HEAD(&right);
+
+    /* Move the first left_size nodes to left, the rest to right */
+    size_t i = 0;
+    list_for_each_safe (node, is, head) {
+        list_del(node);
+        if (i < left_size)
+            list_add_tail(node, &left);
+        else
+            list_add_tail(node, &right);
+        i++;
+    }
+
+    /* Recursively shuffle each half */
+    list_shuffle(&left, left_size);
+    list_shuffle(&right, right_size);
+
+    /* Randomly merge the two shuffled halves back into head */
+    list_merge_shuffle(head, &left, &right, left_size, right_size);
+#endif
 }
 
 #undef __LIST_HAVE_TYPEOF
